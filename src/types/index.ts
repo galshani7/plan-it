@@ -27,7 +27,9 @@ export type Task = {
 };
 
 export type AppState = {
-  version: 1;
+  status: "not_configured" | "loading" | "signed_out" | "ready" | "error";
+  userEmail?: string;
   areas: Area[];
   tasks: Task[];
+  error?: string; // last failed save/load, shown as a banner
 };

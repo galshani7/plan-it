@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { format } from "date-fns";
-import { ChevronRight } from "lucide-react";
-import { useAppState } from "@/lib/data";
+import { ChevronRight, LogOut, X } from "lucide-react";
+import { dismissError, signOut, useAppState } from "@/lib/data";
+import { SetupNotice } from "@/components/SetupNotice";
 import { compareTasks, dueState } from "@/lib/dates";
 import { QuickAdd } from "@/components/QuickAdd";
 import { Sidebar, type Filter } from "@/components/Sidebar";
@@ -13,6 +15,7 @@ import type { Task } from "@/types";
 
 export function PlannerApp() {
   const state = useAppState();
+  const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
@@ -37,7 +40,25 @@ export function PlannerApp() {
     return { open, done, counts, overdueCount };
   }, [state?.tasks, filter]);
 
-  if (!state) {
+  useEffect(() => {
+    if (state?.status === "signed_out") router.replace("/login");
+  }, [state?.status, router]);
+
+  if (state?.status === "not_configured") return <SetupNotice />;
+
+  if (state?.status === "error" && !state.tasks.length) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 px-4 text-center text-sm">
+        <p className="font-medium text-red-600 dark:text-red-400">Couldn&apos;t load your tasks</p>
+        <p className="max-w-md text-zinc-500">{state.error}</p>
+        <button onClick={() => location.reload()} className="rounded-lg bg-zinc-900 px-3 py-1.5 text-white dark:bg-zinc-100 dark:text-zinc-900">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
+  if (!state || state.status !== "ready") {
     return <div className="flex flex-1 items-center justify-center text-sm text-zinc-400">Loading…</div>;
   }
 
@@ -53,16 +74,35 @@ export function PlannerApp() {
           <p className="text-xs text-zinc-500">{format(new Date(), "EEEE, d MMMM")}</p>
         </div>
         <Sidebar areas={areas} counts={counts} filter={filter} onFilter={setFilter} />
+        <div className="mt-6 hidden border-t border-zinc-200 px-3 pt-4 md:block dark:border-zinc-800">
+          <p className="truncate text-xs text-zinc-500" title={state.userEmail}>{state.userEmail}</p>
+          <button onClick={() => void signOut()} className="mt-2 inline-flex items-center gap-1.5 text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100">
+            <LogOut className="size-3.5" aria-hidden /> Sign out
+          </button>
+        </div>
       </aside>
 
       <main className="min-w-0 flex-1 space-y-5">
+        {state.error && (
+          <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
+            <p className="flex-1">Couldn&apos;t save your last change: {state.error}</p>
+            <button onClick={dismissError} aria-label="Dismiss" className="rounded p-0.5 hover:bg-red-100 dark:hover:bg-red-900">
+              <X className="size-4" aria-hidden />
+            </button>
+          </div>
+        )}
         <header className="flex items-baseline justify-between">
           <h1 className="text-2xl font-semibold tracking-tight" style={currentArea ? { color: currentArea.color } : undefined}>
             {currentArea?.name ?? "All tasks"}
           </h1>
-          {overdueCount > 0 && (
-            <span className="text-sm font-medium text-red-600 dark:text-red-400">{overdueCount} overdue</span>
-          )}
+          <div className="flex items-center gap-3">
+            {overdueCount > 0 && (
+              <span className="text-sm font-medium text-red-600 dark:text-red-400">{overdueCount} overdue</span>
+            )}
+            <button onClick={() => void signOut()} aria-label="Sign out" className="rounded-md p-1 text-zinc-400 hover:text-zinc-700 md:hidden">
+              <LogOut className="size-4" aria-hidden />
+            </button>
+          </div>
         </header>
 
         <QuickAdd areas={areas} defaultAreaId={currentArea?.id ?? areas[0]?.id} />
