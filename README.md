@@ -1,36 +1,35 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plan It
 
-## Getting Started
+Tasks, deadlines and exams for university, work and personal life.
+See [DESIGN.md](DESIGN.md) for the full plan and milestones.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Quick add syntax
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Type into the top input, e.g. `Submit HW3 #uni tomorrow 23:59 !high`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Token | Meaning |
+|---|---|
+| `#uni`, `#work`, `#personal` | Area (any prefix of the area name) |
+| `!high` / `!h` / `!!!`, `!med` / `!m` / `!!`, `!low` / `!l` | Priority |
+| `today`, `tomorrow` / `tmr`, `mon`…`sun` | Due date |
+| `24/12`, `24/12/2026` | Due date (day/month) |
+| `14:00`, `9:30` | Due time (today if no date given) |
 
-## Learn More
+Press `N` anywhere to jump to the input.
 
-To learn more about Next.js, take a look at the following resources:
+## Status
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- [x] Milestone 0: Next.js + Tailwind, deploys on Vercel from GitHub
+- [x] Milestone 1: tasks with areas, due dates, priority and status, saved in the browser (localStorage)
+- [ ] Milestone 2: Today / Upcoming / By Area views
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Deploy
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Every push to `main` deploys to Vercel automatically, and every other branch or PR gets a preview URL.
