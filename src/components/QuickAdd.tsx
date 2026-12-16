@@ -28,7 +28,7 @@ export function QuickAdd({ areas, defaultAreaId }: { areas: Area[]; defaultAreaI
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  function submit(e: React.FormEvent) {
+  function submit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!parsed.title) return;
     addTask({

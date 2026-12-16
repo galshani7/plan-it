@@ -200,11 +200,18 @@ export function useAppState(): AppState | null {
 
 // ---------- auth ----------
 
-export async function signInWithEmail(email: string) {
+/** Step 1 of sign-in: email a one-time code (the email template must contain {{ .Token }}). */
+export async function sendEmailCode(email: string) {
   return getSupabase().auth.signInWithOtp({
     email,
+    // only used if the template still contains a link instead of the code
     options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
   });
+}
+
+/** Step 2 of sign-in: check the code the user typed. */
+export async function verifyEmailCode(email: string, code: string) {
+  return getSupabase().auth.verifyOtp({ email, token: code, type: "email" });
 }
 
 export async function signOut() {

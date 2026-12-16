@@ -43,7 +43,7 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
   const [status, setStatus] = useState<TaskStatus>(task.status);
   const [estimate, setEstimate] = useState(task.estimateMinutes?.toString() ?? "");
 
-  function save(e: React.FormEvent) {
+  function save(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!title.trim()) return;
     updateTask(task.id, {

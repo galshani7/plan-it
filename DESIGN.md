@@ -298,9 +298,35 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ---
 
-## 11. Open questions
+## 11. Decisions (16 Dec 2026)
 
-- Hebrew UI, English UI, or both?
-- Should exams also appear as calendar events (.ics export) in Google Calendar?
-- Should Work tasks be hidden outside work hours ("focus mode")?
-- Is a login needed from day one, or is localStorage enough at first?
+These replace earlier parts of this document where they differ.
+
+**Basics**
+- The app is for one user (the owner), with an English interface. Hebrew task titles show correctly through `dir="auto"`.
+- Weeks start on Sunday, dates show as day/month, and times use a 24-hour clock.
+- Data is stored in Supabase, hosted in Frankfurt (eu-central-1). Sign-in is a **6-digit email code**; there are no passwords and no magic links.
+
+**Core loop: "organizes your mind"**
+- **Inbox.** A task with no area is in the Inbox, and quick add without `#area` goes there. You sort the Inbox **one card at a time**:
+  - choose an area with `1`/`2`/`3`;
+  - choose when: Today, Tomorrow, This week (the coming Thursday, or next Thursday from Thursday to Saturday), Pick a date, or No date;
+  - or delete the task with `D`.
+  An empty Inbox shows a "Clear mind" state.
+- **Plan your day.** The first time you open the app each day after 05:00, it asks you to pick **up to 3** tasks. It suggests them in this order: overdue, due today, high priority due within 2 days, then exam sessions. Yesterday's unfinished top 3 appear first, with "Carry over?" checked. You can skip this and pick later.
+- **Today** is the home screen. It shows your top 3 large with progress, plus folded "Also due today" and "Overdue" sections.
+- **Navigation:** Today, Inbox (with a badge), Upcoming (next 7 days) and Areas. On mobile these are bottom tabs with a floating **+**; on desktop they're in the sidebar. The "All tasks" screen is removed.
+
+**Feel**
+- **Warm and soft.** A cream background (`#FAF7F2`) and pastel area colors: lavender for University, apricot for Work and sage for Personal. Headings use a friendly font (Nunito).
+- **Small delights.** A "done" animation, a light confetti burst when you clear your top 3, and short encouraging lines. These respect `prefers-reduced-motion`. There's no sound, and dark mode follows the system setting.
+- **Streak.** A day counts if at least 1 of that day's top 3 was completed. Friday and Saturday never break the streak.
+
+**Build order**
+1. Connect Supabase.
+2. Core loop: Inbox, Today and Plan your day.
+3. Delights.
+4. Courses, exams and the study plan.
+5. Upcoming view, weekly review and the Moodle calendar (.ics) import.
+
+**Later:** a Hebrew interface, a sound option, a manual dark-mode toggle, and possibly a new name.
