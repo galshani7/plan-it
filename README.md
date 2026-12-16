@@ -13,19 +13,20 @@ npm run dev                  # http://localhost:3000
 
 ## Supabase setup (once)
 
-1. Create a project at supabase.com.
-2. **SQL Editor → New query**: paste [`supabase/schema.sql`](supabase/schema.sql) and click Run.
-3. **Project Settings → API Keys**: copy the *publishable* key. Copy the project URL from **Data API**. Put both in `.env.local`.
-4. **Authentication → URL Configuration**:
-   - Site URL: your Vercel URL, or `http://localhost:3000` for now.
-   - Redirect URLs: add `http://localhost:3000/auth/callback` and `https://<your-app>.vercel.app/auth/callback`.
-5. On Vercel, add the same two `NEXT_PUBLIC_SUPABASE_*` variables under Project → Settings → Environment Variables.
+1. Create a project at supabase.com. Choose region **Frankfurt (eu-central-1)**.
+2. **SQL Editor → New query**: paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. Re-run it whenever it changes; it's safe to repeat.
+3. **Authentication → Emails → Templates → Magic link**: replace the body with something like
+   `<h2>Your Plan It code</h2><p>{{ .Token }}</p>`
+   so the email contains the 6-digit code instead of a link.
+4. **Authentication → URL Configuration**: set Site URL to `http://localhost:3000` for now (your Vercel URL later).
+5. **Project Settings → API Keys**: copy the *publishable* key. Copy the project URL (shown under **Data API** / **Connect**). Put both in `.env.local` (see `.env.example`), then restart `npm run dev`.
+6. On Vercel: add the same two `NEXT_PUBLIC_SUPABASE_*` variables under Project → Settings → Environment Variables, then redeploy.
 
-Sign-in uses an email magic link. Tasks created before login existed are imported once, on first sign-in in that browser.
+Supabase's built-in email sender only allows a few emails per hour. That's fine for one person, but don't request codes over and over.
 
 ## Quick add syntax
 
-Type into the top input, e.g. `Submit HW3 #uni tomorrow 23:59 !high`
+Type into the top input, e.g. `Submit HW3 #uni tomorrow 23:59 !high`. Without `#area` the task goes to the **Inbox**, so you can sort it later.
 
 | Token | Meaning |
 |---|---|
@@ -42,7 +43,9 @@ Press `N` anywhere to jump to the input.
 - [x] Milestone 0: Next.js + Tailwind, deploys on Vercel from GitHub
 - [x] Milestone 1: tasks with areas, due dates, priority and status, saved in Supabase
 - [x] Milestone 6 (moved up): Supabase database + email sign-in, data syncs across devices
-- [ ] Milestone 2: Today / Upcoming / By Area views
+- [x] Core loop: Inbox (sort one card at a time), Plan your day (top 3), Today, Upcoming, Areas
+- [x] Delights: done animation, confetti on clearing your top 3, streak, warm theme
+- [ ] Courses, exams and the study plan
 
 ## Deploy
 

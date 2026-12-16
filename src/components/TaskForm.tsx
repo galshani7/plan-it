@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { X } from "lucide-react";
-import { updateTask } from "@/lib/data";
+import { Trash2, X } from "lucide-react";
+import { deleteTask, updateTask } from "@/lib/data";
 import type { Area, Priority, Task, TaskStatus } from "@/types";
 
 const field =
-  "w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-zinc-700 dark:bg-zinc-950";
-const labelCls = "mb-1 block text-xs font-medium text-zinc-500";
+  "w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-violet-300 dark:border-stone-700 dark:bg-stone-950";
+const labelCls = "mb-1 block text-xs font-medium text-stone-500";
 
 /** Edit dialog. Open when `task` is set; calls onClose when dismissed. */
 export function TaskForm({ task, areas, onClose }: { task: Task | null; areas: Area[]; onClose: () => void }) {
@@ -25,7 +25,7 @@ export function TaskForm({ task, areas, onClose }: { task: Task | null; areas: A
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()} // click on backdrop
-      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-2xl bg-white p-0 text-zinc-900 shadow-xl backdrop:bg-black/40 dark:bg-zinc-900 dark:text-zinc-100"
+      className="m-auto w-[min(32rem,calc(100%-2rem))] rounded-3xl bg-white p-0 text-stone-900 shadow-xl backdrop:bg-black/40 dark:bg-stone-900 dark:text-stone-100"
     >
       {task && <FormBody key={task.id} task={task} areas={areas} onClose={onClose} />}
     </dialog>
@@ -35,7 +35,7 @@ export function TaskForm({ task, areas, onClose }: { task: Task | null; areas: A
 function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose: () => void }) {
   const [title, setTitle] = useState(task.title);
   const [notes, setNotes] = useState(task.notes ?? "");
-  const [areaId, setAreaId] = useState(task.areaId);
+  const [areaId, setAreaId] = useState(task.areaId ?? "");
   const [dueDate, setDueDate] = useState(task.dueDate ?? "");
   const [dueTime, setDueTime] = useState(task.dueTime ?? "");
   const [priority, setPriority] = useState<Priority>(task.priority);
@@ -49,7 +49,7 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
     updateTask(task.id, {
       title: title.trim(),
       notes: notes.trim() || undefined,
-      areaId,
+      areaId: areaId || undefined,
       dueDate: dueDate || undefined,
       dueTime: dueDate && dueTime ? dueTime : undefined,
       priority,
@@ -63,8 +63,8 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
   return (
     <form onSubmit={save} className="space-y-4 p-5">
       <div className="flex items-center justify-between">
-        <h2 className="text-base font-semibold">Edit task</h2>
-        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800">
+        <h2 className="font-heading text-lg font-bold">Edit task</h2>
+        <button type="button" onClick={onClose} aria-label="Close" className="rounded-md p-1 text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800">
           <X className="size-4" aria-hidden />
         </button>
       </div>
@@ -78,6 +78,7 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
         <div>
           <label htmlFor="tf-area" className={labelCls}>Area</label>
           <select id="tf-area" value={areaId} onChange={(e) => setAreaId(e.target.value)} className={field}>
+            <option value="">📥 Inbox</option>
             {areas.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </div>
@@ -112,7 +113,7 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
       </div>
 
       <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="size-4 accent-indigo-600" />
+        <input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} className="size-4 accent-violet-500" />
         Urgent
       </label>
 
@@ -121,11 +122,23 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
         <textarea id="tf-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
       </div>
 
-      <div className="flex justify-end gap-2 pt-1">
-        <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800">
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            if (confirm(`Delete "${task.title}"?`)) {
+              deleteTask(task.id);
+              onClose();
+            }
+          }}
+          className="mr-auto inline-flex items-center gap-1.5 rounded-xl px-2 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+        >
+          <Trash2 className="size-4" aria-hidden /> Delete
+        </button>
+        <button type="button" onClick={onClose} className="rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800">
           Cancel
         </button>
-        <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-500">
+        <button type="submit" className="rounded-lg bg-stone-900 px-4 py-2 text-sm font-medium text-stone-50 hover:bg-stone-700 dark:bg-stone-100 dark:text-stone-900">
           Save
         </button>
       </div>

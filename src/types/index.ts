@@ -13,7 +13,7 @@ export type Task = {
   id: string;
   title: string;
   notes?: string;
-  areaId: string;
+  areaId?: string; // undefined = in the Inbox
   courseId?: string; // milestone 3
   examId?: string; // milestone 4
   dueDate?: string; // "yyyy-MM-dd"
@@ -26,10 +26,17 @@ export type Task = {
   completedAt?: string;
 };
 
+/** The "top 3" picked for one day. */
+export type DailyPlan = {
+  date: string; // "yyyy-MM-dd"
+  taskIds: string[]; // up to 3, in order
+};
+
 export type AppState = {
   status: "not_configured" | "loading" | "signed_out" | "ready" | "error";
   userEmail?: string;
   areas: Area[];
   tasks: Task[];
+  plans: DailyPlan[]; // last ~60 days, newest last
   error?: string; // last failed save/load, shown as a banner
 };

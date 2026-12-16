@@ -9,12 +9,12 @@ import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import type { AppState, Area, Task } from "@/types";
+import type { AppState, Area, DailyPlan, Task } from "@/types";
 
 export const DEFAULT_AREAS: Omit<Area, "id">[] = [
-  { name: "University", color: "#6366F1", icon: "graduation-cap", order: 0 },
-  { name: "Work", color: "#F59E0B", icon: "briefcase", order: 1 },
-  { name: "Personal", color: "#10B981", icon: "house", order: 2 },
+  { name: "University", color: "#7C6FD6", icon: "graduation-cap", order: 0 },
+  { name: "Work", color: "#E0894F", icon: "briefcase", order: 1 },
+  { name: "Personal", color: "#5E9A78", icon: "house", order: 2 },
 ];
 
 // Tasks saved by the old localStorage version (milestone 1); imported once on first login.
@@ -25,7 +25,7 @@ const LEGACY_KEY = "plan-it:v1";
 type AreaRow = { id: string; name: string; color: string; icon: string; sort_order: number };
 type TaskRow = {
   id: string;
-  area_id: string;
+  area_id: string | null;
   title: string;
   notes: string | null;
   due_date: string | null;
@@ -48,7 +48,7 @@ const areaFromRow = (r: AreaRow): Area => ({
 
 const taskFromRow = (r: TaskRow): Task => ({
   id: r.id,
-  areaId: r.area_id,
+  areaId: r.area_id ?? undefined,
   title: r.title,
   notes: r.notes ?? undefined,
   dueDate: r.due_date ?? undefined,
@@ -64,7 +64,7 @@ const taskFromRow = (r: TaskRow): Task => ({
 function taskToRow(t: Partial<Task>): Partial<TaskRow> {
   const row: Partial<TaskRow> = {};
   if ("id" in t) row.id = t.id;
-  if ("areaId" in t) row.area_id = t.areaId;
+  if ("areaId" in t) row.area_id = t.areaId ?? null;
   if ("title" in t) row.title = t.title;
   if ("notes" in t) row.notes = t.notes ?? null;
   if ("dueDate" in t) row.due_date = t.dueDate ?? null;
@@ -81,8 +81,8 @@ function taskToRow(t: Partial<Task>): Partial<TaskRow> {
 // ---------- store ----------
 
 let state: AppState = isSupabaseConfigured
-  ? { status: "loading", areas: [], tasks: [] }
-  : { status: "not_configured", areas: [], tasks: [] };
+  ? { status: "loading", areas: [], tasks: [], plans: [] }
+  : { status: "not_configured", areas: [], tasks: [], plans: [] };
 const listeners = new Set<() => void>();
 let started = false;
 let loadedUserId: string | null = null;
@@ -110,7 +110,7 @@ function start() {
 async function onSession(session: Session | null) {
   if (!session) {
     loadedUserId = null;
-    setState({ status: "signed_out", userEmail: undefined, areas: [], tasks: [], error: undefined });
+    setState({ status: "signed_out", userEmail: undefined, areas: [], tasks: [], plans: [], error: undefined });
     return;
   }
   if (session.user.id === loadedUserId) return; // token refresh etc.
@@ -145,7 +145,22 @@ async function loadAll(userId: string) {
   const { data: taskRows, error: taskErr } = await sb.from("tasks").select("*");
   if (taskErr) throw taskErr;
 
-  setState({ status: "ready", areas, tasks: (taskRows as TaskRow[]).map(taskFromRow), error: undefined });
+  const since = new Date();
+  since.setDate(since.getDate() - 60);
+  const { data: planRows, error: planErr } = await sb
+    .from("daily_plans")
+    .select("plan_date, task_ids")
+    .gte("plan_date", since.toISOString().slice(0, 10))
+    .order("plan_date");
+  if (planErr) throw planErr;
+
+  setState({
+    status: "ready",
+    areas,
+    tasks: (taskRows as TaskRow[]).map(taskFromRow),
+    plans: (planRows as { plan_date: string; task_ids: string[] }[]).map((r) => ({ date: r.plan_date, taskIds: r.task_ids })),
+    error: undefined,
+  });
 }
 
 /** One-time import of tasks created before login existed (milestone 1 stored them in this browser). */
@@ -165,7 +180,7 @@ async function importLegacyTasks(userId: string, areas: Area[]) {
     const rows = (legacy.tasks ?? []).map((t) => {
       const { id: _oldId, ...rest } = t;
       void _oldId;
-      return { ...taskToRow(rest), area_id: areaByName[nameById[t.areaId]] ?? areas[0].id };
+      return { ...taskToRow(rest), area_id: areaByName[nameById[t.areaId ?? ""]] ?? areas[0].id };
     });
     if (rows.length) {
       const { error } = await getSupabase().from("tasks").insert(rows);
@@ -259,4 +274,45 @@ export function toggleTask(id: string) {
 export function deleteTask(id: string) {
   setState({ tasks: state.tasks.filter((t) => t.id !== id) });
   void persist(() => getSupabase().from("tasks").delete().eq("id", id));
+}
+
+// ---------- daily plan ----------
+
+/** Save the top 3 for a day (replaces that day's plan). */
+export function setDayPlan(date: string, taskIds: string[]) {
+  const ids = taskIds.slice(0, 3);
+  const plan: DailyPlan = { date, taskIds: ids };
+  const others = state.plans.filter((p) => p.date !== date);
+  setState({ plans: [...others, plan].sort((a, b) => a.date.localeCompare(b.date)) });
+  void persist(() =>
+    getSupabase().from("daily_plans").upsert({ plan_date: date, task_ids: ids }, { onConflict: "user_id,plan_date" }),
+  );
+}
+
+// "Skip for now" on the Plan-your-day screen only needs to be remembered on this device.
+const SKIP_KEY = "plan-it:plan-skipped";
+
+export function markPlanSkipped(date: string) {
+  try {
+    localStorage.setItem(SKIP_KEY, date);
+  } catch {}
+}
+
+export function wasPlanSkipped(date: string): boolean {
+  try {
+    return localStorage.getItem(SKIP_KEY) === date;
+  } catch {
+    return false;
+  }
+}
+
+/** For pages inside the app shell, which only renders them once data is ready. */
+export function useData(): AppState {
+  return useAppState() as AppState;
+}
+
+/** Undo a delete: put the task back with the same id. */
+export function restoreTask(task: Task) {
+  setState({ tasks: [...state.tasks, task] });
+  void persist(() => getSupabase().from("tasks").insert(taskToRow(task)));
 }
