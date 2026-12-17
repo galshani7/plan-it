@@ -215,18 +215,13 @@ export function useAppState(): AppState | null {
 
 // ---------- auth ----------
 
-/** Step 1 of sign-in: email a one-time code (the email template must contain {{ .Token }}). */
-export async function sendEmailCode(email: string) {
-  return getSupabase().auth.signInWithOtp({
-    email,
-    // only used if the template still contains a link instead of the code
-    options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-  });
+export async function signInWithPassword(email: string, password: string) {
+  return getSupabase().auth.signInWithPassword({ email, password });
 }
 
-/** Step 2 of sign-in: check the code the user typed. */
-export async function verifyEmailCode(email: string, code: string) {
-  return getSupabase().auth.verifyOtp({ email, token: code, type: "email" });
+/** Creating the account. With "Confirm email" turned off in Supabase this signs you in immediately. */
+export async function signUpWithPassword(email: string, password: string) {
+  return getSupabase().auth.signUp({ email, password });
 }
 
 export async function signOut() {

@@ -305,7 +305,7 @@ These replace earlier parts of this document where they differ.
 **Basics**
 - The app is for one user (the owner), with an English interface. Hebrew task titles show correctly through `dir="auto"`.
 - Weeks start on Sunday, dates show as day/month, and times use a 24-hour clock.
-- Data is stored in Supabase, hosted in Frankfurt (eu-central-1). Sign-in is a **6-digit email code**; there are no passwords and no magic links.
+- Data is stored in Supabase, hosted in Frankfurt (eu-central-1). Sign-in is **email + password** with "Confirm email" off and new sign-ups disabled after the owner's account exists. A 6-digit email code was the first plan, but Supabase needs a custom SMTP sender before it can put codes in its emails, and password sign-in needs no email at all.
 
 **Core loop: "organizes your mind"**
 - **Inbox.** A task with no area is in the Inbox, and quick add without `#area` goes there. You sort the Inbox **one card at a time**:

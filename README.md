@@ -15,14 +15,13 @@ npm run dev                  # http://localhost:3000
 
 1. Create a project at supabase.com. Choose region **Frankfurt (eu-central-1)**.
 2. **SQL Editor → New query**: paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. Re-run it whenever it changes; it's safe to repeat.
-3. **Authentication → Emails → Templates**: in both **Confirm signup** (used for your first sign-in) and **Magic link** (used after that), replace the body with something like
-   `<h2>Your Plan It code</h2><p>{{ .Token }}</p>`
-   so the email contains the code instead of a link.
+3. **Authentication → Sign In / Providers → Email**: turn **off** "Confirm email" and save. Sign-in is email + password, so Plan It never sends emails.
 4. **Authentication → URL Configuration**: set Site URL to `http://localhost:3000` for now (your Vercel URL later).
 5. **Project Settings → API Keys**: copy the *publishable* key. Copy the project URL (shown under **Data API** / **Connect**). Put both in `.env.local` (see `.env.example`), then restart `npm run dev`.
-6. On Vercel: add the same two `NEXT_PUBLIC_SUPABASE_*` variables under Project → Settings → Environment Variables, then redeploy.
+6. Open the app, choose **Create your account**, and sign up. Then turn **off** "Allow new users to sign up" (Authentication → Sign In / Providers) so nobody else can create an account.
+7. On Vercel: add the same two `NEXT_PUBLIC_SUPABASE_*` variables under Project → Settings → Environment Variables, then redeploy.
 
-Supabase's built-in email sender only allows a few emails per hour. That's fine for one person, but don't request codes over and over.
+Forgot your password? In Supabase go to Authentication → Users → your user → set a new password.
 
 ## Quick add syntax
 
