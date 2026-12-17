@@ -15,9 +15,9 @@ npm run dev                  # http://localhost:3000
 
 1. Create a project at supabase.com. Choose region **Frankfurt (eu-central-1)**.
 2. **SQL Editor → New query**: paste [`supabase/schema.sql`](supabase/schema.sql) and click **Run**. Re-run it whenever it changes; it's safe to repeat.
-3. **Authentication → Emails → Templates → Magic link**: replace the body with something like
+3. **Authentication → Emails → Templates**: in both **Confirm signup** (used for your first sign-in) and **Magic link** (used after that), replace the body with something like
    `<h2>Your Plan It code</h2><p>{{ .Token }}</p>`
-   so the email contains the 6-digit code instead of a link.
+   so the email contains the code instead of a link.
 4. **Authentication → URL Configuration**: set Site URL to `http://localhost:3000` for now (your Vercel URL later).
 5. **Project Settings → API Keys**: copy the *publishable* key. Copy the project URL (shown under **Data API** / **Connect**). Put both in `.env.local` (see `.env.example`), then restart `npm run dev`.
 6. On Vercel: add the same two `NEXT_PUBLIC_SUPABASE_*` variables under Project → Settings → Environment Variables, then redeploy.
