@@ -329,4 +329,13 @@ These replace earlier parts of this document where they differ.
 4. Courses, exams and the study plan.
 5. Upcoming view, weekly review and the Moodle calendar (.ics) import.
 
+**Connections (decided 19 Dec 2026)**
+- **Sources:** Moodle deadlines, Gmail (personal and uni), Google Tasks and Google Calendar. Sync is **one way into Plan It** and read-only: Plan It never sends mail or changes anything at the source.
+- **Moodle:** the calendar export link (.ics) is read by the server. Items go straight into University with their dates. Syncs on app open (at most every 15 minutes), on "Sync now", and through an optional daily Vercel cron.
+- **Google:** a Google Apps Script in each account, running every 15 minutes with read-only scopes, posts to a Supabase function (`ingest_with_key`) with a per-account key. Only the key's hash is stored. We chose this over OAuth because Gmail is a restricted scope, testing-mode tokens expire every 7 days, and the TAU Workspace may block third-party apps.
+- **What becomes a task:** starred emails or emails labeled "Plan It", and Google Tasks, go to the Inbox. Calendar events are shown on Today and Upcoming but are not tasks.
+- **Source badges:** each imported task shows where it came from (🎓 Moodle, ✉️ Gmail, ✅ Google Tasks) with a link to the original.
+- **Updates:** an import updates a task only when the source item itself changed, so your own edits win otherwise.
+- **Deletes:** a deleted import is remembered (a tombstone) and never re-imported; Undo clears it.
+
 **Later:** a Hebrew interface, a sound option, a manual dark-mode toggle, and possibly a new name.

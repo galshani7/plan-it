@@ -10,10 +10,11 @@ import { PLAN_PROMPT_HOUR, computeStreak, greeting, isOpen, planFor, todayISO } 
 import { useEditTask } from "@/components/AppShell";
 import { CheckButton, TaskList, TaskMeta } from "@/components/TaskItem";
 import { PlanDay } from "@/components/today/PlanDay";
+import { EventList, EventsHeading } from "@/components/Source";
 import type { Area, Task } from "@/types";
 
 export function TodayView() {
-  const { tasks, plans, areas } = useData();
+  const { tasks, plans, areas, events } = useData();
   const today = todayISO();
   const plan = planFor(plans, today);
   const [mode, setMode] = useState<"auto" | "planning" | "view">("auto");
@@ -33,6 +34,7 @@ export function TodayView() {
   const rest = tasks.filter((t) => isOpen(t) && t.areaId && !inPlan.has(t.id));
   const overdue = rest.filter((t) => dueState(t) === "overdue");
   const dueToday = rest.filter((t) => dueState(t) === "today");
+  const todaysEvents = events.filter((e) => e.date === today);
 
   // confetti when the last of the top 3 gets checked (not on page load)
   const prevDone = useRef(doneCount);
@@ -118,6 +120,13 @@ export function TodayView() {
           >
             Plan your day
           </button>
+        </section>
+      )}
+
+      {todaysEvents.length > 0 && (
+        <section aria-label="Today's calendar">
+          <EventsHeading>On your calendar</EventsHeading>
+          <EventList events={todaysEvents} />
         </section>
       )}
 

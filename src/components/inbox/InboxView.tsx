@@ -8,6 +8,7 @@ import { dueLabel, toISODate } from "@/lib/dates";
 import { isInInbox, thisWeekTarget } from "@/lib/planning";
 import { AreaIcon } from "@/components/AreaIcon";
 import { useEditTask } from "@/components/AppShell";
+import { SourceBadge, SourceLink } from "@/components/Source";
 import type { Area, Task } from "@/types";
 
 export function InboxView() {
@@ -162,11 +163,16 @@ function TriageCard({
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p dir="auto" className="font-heading text-xl font-bold sm:text-2xl">{task.title}</p>
-          <p className="mt-1 text-xs text-stone-400">
-            captured {formatDistanceToNow(parseISO(task.createdAt), { addSuffix: true })}
-            {task.dueDate && ` · due ${dueLabel(task)}`}
+          <p className="mt-1 flex flex-wrap gap-x-1.5 text-xs text-stone-400">
+            {task.source ? <SourceBadge task={task} /> : "captured"}
+            <span>{formatDistanceToNow(parseISO(task.createdAt), { addSuffix: true })}</span>
+            {task.dueDate && <span>· due {dueLabel(task)}</span>}
           </p>
+          {task.notes && task.source === "gmail" && (
+            <p dir="auto" className="mt-3 line-clamp-3 text-sm whitespace-pre-line text-stone-500">{task.notes}</p>
+          )}
         </div>
+        <SourceLink task={task} compact />
         <button onClick={() => openEdit(task.id)} aria-label="Edit details" className="rounded-xl p-2 text-stone-400 hover:bg-stone-100 hover:text-stone-700 dark:hover:bg-stone-800">
           <Pencil className="size-4" aria-hidden />
         </button>

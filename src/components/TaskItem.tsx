@@ -6,6 +6,7 @@ import { toggleTask } from "@/lib/data";
 import { dueLabel, dueState, type DueState } from "@/lib/dates";
 import { AreaIcon } from "@/components/AreaIcon";
 import { useEditTask } from "@/components/AppShell";
+import { SourceBadge, SourceLink } from "@/components/Source";
 import type { Area, Task } from "@/types";
 
 const DUE_STYLES: Record<DueState, string> = {
@@ -78,6 +79,7 @@ export function TaskMeta({ task, area, showArea }: { task: Task; area?: Area; sh
         </span>
       )}
       {task.status === "in_progress" && <span className="text-violet-500">in progress</span>}
+      <SourceBadge task={task} />
     </div>
   );
 }
@@ -102,6 +104,7 @@ export function TaskItem({ task, area, showArea = true }: { task: Task; area?: A
           <TaskMeta task={task} area={area} showArea={showArea} />
         </div>
       </button>
+      <SourceLink task={task} compact />
     </li>
   );
 }

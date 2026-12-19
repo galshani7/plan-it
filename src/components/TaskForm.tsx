@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Trash2, X } from "lucide-react";
 import { deleteTask, updateTask } from "@/lib/data";
+import { SourceBadge, SourceLink } from "@/components/Source";
 import type { Area, Priority, Task, TaskStatus } from "@/types";
 
 const field =
@@ -121,12 +122,18 @@ function FormBody({ task, areas, onClose }: { task: Task; areas: Area[]; onClose
         <label htmlFor="tf-notes" className={labelCls}>Notes</label>
         <textarea id="tf-notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
       </div>
+      {task.source && (
+        <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+          <SourceBadge task={task} />
+          <SourceLink task={task} />
+        </p>
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-1">
         <button
           type="button"
           onClick={() => {
-            if (confirm(`Delete "${task.title}"?`)) {
+            if (confirm(`Delete "${task.title}"?${task.source ? " It won't be imported again." : ""}`)) {
               deleteTask(task.id);
               onClose();
             }

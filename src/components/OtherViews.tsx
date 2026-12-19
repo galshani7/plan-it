@@ -8,10 +8,11 @@ import { compareTasks, toISODate } from "@/lib/dates";
 import { isOpen } from "@/lib/planning";
 import { AreaIcon } from "@/components/AreaIcon";
 import { TaskList } from "@/components/TaskItem";
+import { EventList } from "@/components/Source";
 
 /** Next 7 days, one group per day. */
 export function UpcomingView() {
-  const { tasks, areas } = useData();
+  const { tasks, areas, events } = useData();
   const now = new Date();
   const days = Array.from({ length: 7 }, (_, i) => addDays(now, i));
   const open = tasks.filter((t) => isOpen(t) && t.dueDate).sort(compareTasks);
@@ -27,6 +28,7 @@ export function UpcomingView() {
       {days.map((d, i) => {
         const iso = toISODate(d);
         const items = open.filter((t) => t.dueDate === iso);
+        const dayEvents = events.filter((e) => e.date === iso);
         const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : format(d, "EEEE");
         return (
           <section key={iso} aria-label={`${label} ${format(d, "d/M")}`}>
@@ -35,9 +37,12 @@ export function UpcomingView() {
               <span className="text-xs text-stone-400">{format(d, "d/M")}</span>
               {(d.getDay() === 5 || d.getDay() === 6) && <span className="text-xs text-stone-400">· weekend</span>}
             </h2>
+            {dayEvents.length > 0 && (
+              <div className={items.length ? "mb-2" : ""}><EventList events={dayEvents} /></div>
+            )}
             {items.length ? (
               <TaskList tasks={items} areas={areas} />
-            ) : (
+            ) : dayEvents.length ? null : (
               <p className="rounded-2xl border border-dashed border-stone-200 px-4 py-3 text-sm text-stone-400 dark:border-stone-800">Free</p>
             )}
           </section>

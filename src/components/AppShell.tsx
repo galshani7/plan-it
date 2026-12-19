@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { CalendarDays, Inbox, LayoutGrid, LogOut, Plus, Sun, X } from "lucide-react";
+import { CalendarDays, Inbox, LayoutGrid, LogOut, Plug, Plus, Sun, X } from "lucide-react";
 import { dismissError, signOut, useAppState } from "@/lib/data";
 import { isInInbox } from "@/lib/planning";
 import { QuickAdd } from "@/components/QuickAdd";
@@ -83,6 +83,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             ))}
           </nav>
+          <Link
+            href="/connections"
+            aria-current={isActive("/connections") ? "page" : undefined}
+            className={`mt-1 flex items-center gap-3 rounded-xl px-3 py-2 text-sm transition ${
+              isActive("/connections")
+                ? "bg-white font-semibold shadow-sm dark:bg-stone-800"
+                : "text-stone-600 hover:bg-white/60 dark:text-stone-400 dark:hover:bg-stone-800/50"
+            }`}
+          >
+            <Plug className="size-4" aria-hidden /> Connections
+          </Link>
           <div className="mt-8 border-t border-stone-200 px-3 pt-4 dark:border-stone-800">
             <p className="truncate text-xs text-stone-500" title={state?.userEmail}>{state?.userEmail}</p>
             <button onClick={() => void signOut()} className="mt-2 inline-flex items-center gap-1.5 text-xs text-stone-500 hover:text-stone-900 dark:hover:text-stone-100">
@@ -92,6 +103,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
 
         <main className="min-w-0 flex-1 space-y-6">
+          {/* mobile top bar */}
+          <div className="-mt-2 flex items-center justify-between md:hidden">
+            <p className="font-heading text-lg font-extrabold tracking-tight">🌿 Plan It</p>
+            <Link href="/connections" aria-label="Connections" aria-current={isActive("/connections") ? "page" : undefined} className="rounded-xl p-2 text-stone-500 hover:bg-white dark:hover:bg-stone-800">
+              <Plug className="size-5" aria-hidden />
+            </Link>
+          </div>
           {state?.error && (
             <div role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900 dark:bg-red-950 dark:text-red-300">
               <p className="flex-1">Couldn&apos;t save your last change: {state.error}</p>

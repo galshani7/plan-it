@@ -9,7 +9,7 @@ import { useSyncExternalStore } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabase } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import type { AppState, Area, DailyPlan, Task } from "@/types";
+import type { AppState, Area, CalEvent, DailyPlan, Task } from "@/types";
 
 export const DEFAULT_AREAS: Omit<Area, "id">[] = [
   { name: "University", color: "#7C6FD6", icon: "graduation-cap", order: 0 },
@@ -36,7 +36,33 @@ type TaskRow = {
   estimate_minutes: number | null;
   created_at: string;
   completed_at: string | null;
+  source: Task["source"] | null;
+  external_id: string | null;
+  source_url: string | null;
+  source_account: string | null;
 };
+
+type EventRow = {
+  source_account: string;
+  external_id: string;
+  title: string;
+  start_date: string;
+  start_time: string | null;
+  end_time: string | null;
+  location: string | null;
+  url: string | null;
+};
+
+const eventFromRow = (r: EventRow): CalEvent => ({
+  id: `${r.source_account}:${r.external_id}`,
+  account: r.source_account,
+  title: r.title,
+  date: r.start_date,
+  startTime: r.start_time?.slice(0, 5) ?? undefined,
+  endTime: r.end_time?.slice(0, 5) ?? undefined,
+  location: r.location ?? undefined,
+  url: r.url ?? undefined,
+});
 
 const areaFromRow = (r: AreaRow): Area => ({
   id: r.id,
@@ -59,6 +85,10 @@ const taskFromRow = (r: TaskRow): Task => ({
   estimateMinutes: r.estimate_minutes ?? undefined,
   createdAt: r.created_at,
   completedAt: r.completed_at ?? undefined,
+  source: r.source ?? undefined,
+  externalId: r.external_id ?? undefined,
+  sourceUrl: r.source_url ?? undefined,
+  sourceAccount: r.source_account ?? undefined,
 });
 
 function taskToRow(t: Partial<Task>): Partial<TaskRow> {
@@ -75,17 +105,23 @@ function taskToRow(t: Partial<Task>): Partial<TaskRow> {
   if ("estimateMinutes" in t) row.estimate_minutes = t.estimateMinutes ?? null;
   if ("createdAt" in t) row.created_at = t.createdAt;
   if ("completedAt" in t) row.completed_at = t.completedAt ?? null;
+  // import fields are only ever written back when restoring a deleted import (Undo)
+  if (t.source) row.source = t.source;
+  if (t.externalId) row.external_id = t.externalId;
+  if (t.sourceUrl) row.source_url = t.sourceUrl;
+  if (t.sourceAccount) row.source_account = t.sourceAccount;
   return row;
 }
 
 // ---------- store ----------
 
 let state: AppState = isSupabaseConfigured
-  ? { status: "loading", areas: [], tasks: [], plans: [] }
-  : { status: "not_configured", areas: [], tasks: [], plans: [] };
+  ? { status: "loading", areas: [], tasks: [], plans: [], events: [] }
+  : { status: "not_configured", areas: [], tasks: [], plans: [], events: [] };
 const listeners = new Set<() => void>();
 let started = false;
 let loadedUserId: string | null = null;
+let lastLoadAt = 0;
 
 function setState(patch: Partial<AppState>) {
   state = { ...state, ...patch };
@@ -105,12 +141,53 @@ function start() {
     // Supabase advises not to await other calls inside this callback.
     setTimeout(() => void onSession(session), 0);
   });
+  // coming back to the app: pick up what Moodle / the Google scripts brought in meanwhile
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.status === "ready" && Date.now() - lastLoadAt > 2 * 60_000) {
+      void refresh();
+      void syncMoodle();
+    }
+  });
+}
+
+/** Reload everything from the database without the loading screen. */
+export async function refresh() {
+  if (!loadedUserId) return;
+  try {
+    await loadAll(loadedUserId);
+  } catch (e) {
+    setState({ error: e instanceof Error ? e.message : String(e) });
+  }
+}
+
+// ---------- Moodle ----------
+
+const MOODLE_SYNC_KEY = "plan-it:moodle-synced";
+const MOODLE_EVERY_MS = 15 * 60_000;
+
+export type MoodleSyncResult = { found?: number; added?: number; updated?: number; skipped?: string; error?: string };
+
+/** Import Moodle deadlines (at most every 15 minutes unless forced). */
+export async function syncMoodle(force = false): Promise<MoodleSyncResult | null> {
+  try {
+    const last = Number(localStorage.getItem(MOODLE_SYNC_KEY) ?? 0);
+    if (!force && Date.now() - last < MOODLE_EVERY_MS) return null;
+    localStorage.setItem(MOODLE_SYNC_KEY, String(Date.now()));
+  } catch {}
+  try {
+    const res = await fetch("/api/sync/moodle", { method: "POST" });
+    const result = (await res.json()) as MoodleSyncResult;
+    if ((result.added ?? 0) + (result.updated ?? 0) > 0) await refresh();
+    return result;
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : String(e) };
+  }
 }
 
 async function onSession(session: Session | null) {
   if (!session) {
     loadedUserId = null;
-    setState({ status: "signed_out", userEmail: undefined, areas: [], tasks: [], plans: [], error: undefined });
+    setState({ status: "signed_out", userEmail: undefined, areas: [], tasks: [], plans: [], events: [], error: undefined });
     return;
   }
   if (session.user.id === loadedUserId) return; // token refresh etc.
@@ -120,7 +197,9 @@ async function onSession(session: Session | null) {
     await loadAll(session.user.id);
   } catch (e) {
     setState({ status: "error", error: e instanceof Error ? e.message : String(e) });
+    return;
   }
+  void syncMoodle();
 }
 
 async function loadAll(userId: string) {
@@ -154,11 +233,22 @@ async function loadAll(userId: string) {
     .order("plan_date");
   if (planErr) throw planErr;
 
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const { data: eventRows, error: eventErr } = await sb
+    .from("events")
+    .select("source_account, external_id, title, start_date, start_time, end_time, location, url")
+    .gte("start_date", yesterday.toISOString().slice(0, 10));
+  // before the Connections SQL has been run the table is missing: just show no events
+  const events = eventErr ? [] : (eventRows as EventRow[]).map(eventFromRow);
+  lastLoadAt = Date.now();
+
   setState({
     status: "ready",
     areas,
     tasks: (taskRows as TaskRow[]).map(taskFromRow),
     plans: (planRows as { plan_date: string; task_ids: string[] }[]).map((r) => ({ date: r.plan_date, taskIds: r.task_ids })),
+    events: events.sort((a, b) => (a.date + (a.startTime ?? "")).localeCompare(b.date + (b.startTime ?? ""))),
     error: undefined,
   });
 }
@@ -310,4 +400,69 @@ export function useData(): AppState {
 export function restoreTask(task: Task) {
   setState({ tasks: [...state.tasks, task] });
   void persist(() => getSupabase().from("tasks").insert(taskToRow(task)));
+}
+
+// ---------- connections (Moodle link, Google script keys) ----------
+
+export type GoogleKey = {
+  id: string;
+  label: string;
+  createdAt: string;
+  lastUsedAt?: string;
+  lastSummary?: { gmail?: { added: number; updated: number }; gtasks?: { added: number; updated: number }; events?: number | null };
+};
+
+export type Connections = {
+  moodleUrl?: string;
+  moodleSyncedAt?: string;
+  moodleError?: string;
+  googleKeys: GoogleKey[];
+  notSetUp?: boolean; // the Connections SQL hasn't been run yet
+};
+
+export async function loadConnections(): Promise<Connections> {
+  const sb = getSupabase();
+  const [settings, keys] = await Promise.all([
+    sb.from("integration_settings").select("moodle_url, moodle_synced_at, moodle_error").maybeSingle(),
+    sb.from("integration_keys").select("id, label, created_at, last_used_at, last_summary").order("created_at"),
+  ]);
+  if (settings.error?.code === "PGRST205" || keys.error?.code === "PGRST205") return { googleKeys: [], notSetUp: true };
+  if (settings.error) throw settings.error;
+  if (keys.error) throw keys.error;
+  return {
+    moodleUrl: settings.data?.moodle_url ?? undefined,
+    moodleSyncedAt: settings.data?.moodle_synced_at ?? undefined,
+    moodleError: settings.data?.moodle_error ?? undefined,
+    googleKeys: (keys.data ?? []).map((k) => ({
+      id: k.id,
+      label: k.label,
+      createdAt: k.created_at,
+      lastUsedAt: k.last_used_at ?? undefined,
+      lastSummary: k.last_summary ?? undefined,
+    })),
+  };
+}
+
+/** Save (or with null, remove) the Moodle calendar link. */
+export async function saveMoodleUrl(url: string | null) {
+  const { error } = await getSupabase()
+    .from("integration_settings")
+    .upsert({ moodle_url: url, moodle_error: null }, { onConflict: "user_id" });
+  if (error) throw error;
+}
+
+/** Make a key for one Google account's script. The key itself is shown once and only its hash is stored. */
+export async function createGoogleKey(label: string): Promise<string> {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const key = "pik_" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+  const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  const { error } = await getSupabase().from("integration_keys").insert({ label, key_hash: hash });
+  if (error) throw error.code === "23505" ? new Error(`You already have an account called "${label}".`) : error;
+  return key;
+}
+
+export async function deleteGoogleKey(id: string) {
+  const { error } = await getSupabase().from("integration_keys").delete().eq("id", id);
+  if (error) throw error;
 }
